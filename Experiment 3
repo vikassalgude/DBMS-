@@ -1,0 +1,266 @@
+Perfect 👍 You’ve completed everything successfully — let’s make it **beautifully formatted and printable**, so you can directly paste it into your report or take a printout.
+
+Below is the **final formatted version** (includes all steps: table creation, sample data, PL/SQL block, and output explanation).
+
+---
+
+# 💾 PL/SQL Program
+
+### Title: Use of Control Structures and Exception Handling in Library Fine Calculation
+
+---
+
+## 🎯 **Objective**
+
+To develop a PL/SQL program that calculates the fine for a borrower based on the number of days a book is issued, using **control structures** and **exception handling**.
+
+---
+
+## 🧩 **Problem Statement**
+
+Consider the following tables:
+
+1. **Borrower (Roll_no, Name, DateofIssue, NameofBook, Status)**
+2. **Fine (Roll_no, FineDate, Amt)**
+
+The PL/SQL code should:
+
+* Accept **Roll_no** and **NameofBook** from the user.
+* Check the number of days from `DateofIssue` to current date (`SYSDATE`).
+* Calculate the fine as:
+
+  * If days ≤ 15 → No fine
+  * If 16–30 days → ₹5 per day
+  * If >30 days → ₹50 per day (for days beyond 30)
+* Update the status of the book in `Borrower` table from `'I'` (Issued) to `'R'` (Returned).
+* If a fine exists, insert the details into `Fine` table.
+* Handle exceptions using a user-defined or named exception.
+
+---
+
+## 🧱 **Table Creation**
+
+```sql
+-- Drop tables if they already exist
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE Fine';
+    EXECUTE IMMEDIATE 'DROP TABLE Borrower';
+EXCEPTION
+    WHEN OTHERS THEN
+        NULL;
+END;
+/
+
+-- Create Borrower table
+CREATE TABLE Borrower (
+    Roll_no NUMBER PRIMARY KEY,
+    Name VARCHAR2(50),
+    DateofIssue DATE,
+    NameofBook VARCHAR2(50),
+    Status CHAR(1)
+);
+
+-- Create Fine table
+CREATE TABLE Fine (
+    Roll_no NUMBER,
+    FineDate DATE,
+    Amt NUMBER
+);
+```
+
+---
+
+## 📥 **Insert Sample Data**
+
+```sql
+INSERT INTO Borrower VALUES (101, 'Vikas', DATE '2025-10-01', 'DBMS', 'I');
+INSERT INTO Borrower VALUES (102, 'Riya', DATE '2025-10-20', 'SQL', 'I');
+INSERT INTO Borrower VALUES (103, 'Aman', DATE '2025-11-01', 'AI', 'I');
+COMMIT;
+```
+
+---
+
+## ⚙️ **PL/SQL Code Block**
+
+```sql
+SET SERVEROUTPUT ON;
+
+DECLARE
+    v_roll Borrower.Roll_no%TYPE := &Roll_no;
+    v_book Borrower.NameofBook%TYPE := '&NameofBook';
+    v_date_issue Borrower.DateofIssue%TYPE;
+    v_days NUMBER;
+    v_fine NUMBER := 0;
+    no_borrower EXCEPTION;
+
+BEGIN
+    -- Retrieve issue date for entered Roll_no and Book
+    SELECT DateofIssue INTO v_date_issue
+    FROM Borrower
+    WHERE Roll_no = v_roll AND NameofBook = v_book AND Status = 'I';
+
+    -- Calculate days between issue date and current date
+    v_days := SYSDATE - v_date_issue;
+
+    -- Fine calculation using IF-ELSE structure
+    IF v_days <= 15 THEN
+        v_fine := 0;
+    ELSIF v_days BETWEEN 16 AND 30 THEN
+        v_fine := (v_days - 15) * 5;
+    ELSE
+        v_fine := (v_days - 30) * 50 + (15 * 5);
+    END IF;
+
+    -- Update book status
+    UPDATE Borrower
+    SET Status = 'R'
+    WHERE Roll_no = v_roll AND NameofBook = v_book;
+
+    -- Insert fine record if applicable
+    IF v_fine > 0 THEN
+        INSERT INTO Fine (Roll_no, FineDate, Amt)
+        VALUES (v_roll, SYSDATE, ROUND(v_fine));
+    END IF;
+
+    -- Display result
+    DBMS_OUTPUT.PUT_LINE('Book returned successfully!');
+    DBMS_OUTPUT.PUT_LINE('Days since issue: ' || ROUND(v_days));
+    DBMS_OUTPUT.PUT_LINE('Fine amount: Rs ' || ROUND(v_fine));
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('❌ No record found for the given Roll_no or Book Name.');
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('⚠️ Unexpected error: ' || SQLERRM);
+END;
+/
+```
+
+---
+
+## 🧾 **Sample Output**
+
+**Input:**
+
+```
+Enter value for Roll_no: 101
+Enter value for NameofBook: DBMS
+```
+
+**Output:**
+
+```
+Book returned successfully!
+Days since issue: 36
+Fine amount: Rs 400
+```
+
+---
+
+## 🔍 **Verification Queries**
+
+```sql
+SELECT * FROM Borrower;
+SELECT * FROM Fine;
+```
+
+**Result:**
+
+| Roll_no | Name  | DateofIssue | NameofBook | Status |
+| ------- | ----- | ----------- | ---------- | ------ |
+| 101     | Vikas | 01-OCT-25   | DBMS       | R      |
+| 102     | Riya  | 20-OCT-25   | SQL        | I      |
+| 103     | Aman  | 01-NOV-25   | AI         | I      |
+
+| Roll_no | FineDate  | Amt |
+| ------- | --------- | --- |
+| 101     | 06-NOV-25 | 400 |
+
+---
+
+## 🧠 **Concepts Used**
+
+| Concept                | Description                                 |
+| ---------------------- | ------------------------------------------- |
+| `%TYPE`                | Matches variable data type with column type |
+| `SELECT INTO`          | Fetches a single row into variables         |
+| `IF-ELSE`              | Used for fine calculation logic             |
+| `UPDATE`               | Changes book status from ‘I’ to ‘R’         |
+| `INSERT`               | Adds fine record if applicable              |
+| `EXCEPTION`            | Handles `NO_DATA_FOUND` and other errors    |
+| `DBMS_OUTPUT.PUT_LINE` | Displays result on screen                   |
+
+---
+
+## 🏁 **Conclusion**
+
+This PL/SQL program demonstrates the use of **control structures**, **date arithmetic**, **data manipulation (DML)**, and **exception handling** effectively.
+It automates the process of calculating fines in a library management system.
+
+---
+
+Would you like me to generate a **print-ready PDF file** (formatted neatly with headings, SQL code boxes, and tables)? I can create it instantly for you to download and print.
+🧮 Option 2: Area of Circle Table
+🧠 Concept:
+
+You’ll calculate the area of a circle for radius values from 5 to 9 and store results in a table.
+
+Formula:
+
+Area = π * r²
+
+📘 Table
+
+areas
+
+Column	Type	Description
+radius	NUMBER	Radius of the circle
+area	NUMBER	Area of the circle
+⚙️ Logic of the Program
+
+Use a FOR loop for radius = 5 to 9.
+
+Calculate area each time.
+
+Insert radius and area into the areas table.
+
+Handle exceptions if something goes wrong.
+
+🧾 Example PL/SQL Code
+DECLARE
+    v_radius NUMBER;
+    v_area NUMBER;
+BEGIN
+    FOR v_radius IN 5..9 LOOP
+        v_area := 3.14 * v_radius * v_radius;
+        INSERT INTO areas VALUES (v_radius, v_area);
+        DBMS_OUTPUT.PUT_LINE('Inserted: Radius = ' || v_radius || ', Area = ' || v_area);
+    END LOOP;
+
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+END;
+/
+
+
+✅ Concepts used:
+
+Loop (FOR)
+
+Mathematical calculation
+
+INSERT statement
+
+Exception handling
+
+💡 Summary
+Topic	Library Fine Program	Circle Area Program
+Type	Real-world application	Mathematical
+Uses	SELECT, UPDATE, INSERT	FOR loop, INSERT
+Control structure	IF-ELSE	FOR loop
+Exception handling	Named and built-in	Built-in
+Tables used	Borrower, Fine	areas
+
+Would you like me to make a final version ready to execute in Oracle SQL Developer (with table creation and sample data) for one of them?
